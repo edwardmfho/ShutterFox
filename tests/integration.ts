@@ -586,6 +586,7 @@ foreach ($path in @($env:SHUTTERFOX_TEST_LIBRARY, (Join-Path $env:SHUTTERFOX_TES
 }
 
 async function main() {
+  sharp.cache(false) // Release image file handles before Windows removes the temporary library.
   const latest = (tag: string) => async (url: string, options?: RequestInit) => {
     assert.equal(url, "https://api.github.com/repos/edwardmfho/ShutterFox/releases/latest")
     assert.equal(new Headers(options?.headers).get("Accept"), "application/vnd.github+json")
@@ -763,6 +764,6 @@ async function main() {
     assert.deepEqual(ranges, ["bytes 0-" + (total - 1) + "/" + total, "bytes */" + total, "bytes 10-" + (total - 1) + "/" + total])
     await assert.rejects(resume(jpeg, "https://example.invalid", AbortSignal.abort(), () => { }))
     console.log("Passed unit, persistence, media pipeline, pagination and upload protocol tests", __OFFLINE__ ? "(reduced build)" : "(native stack)")
-  } finally { repo.db.close(); await exif?.end(); await rm(root, { recursive: true, force: true }) }
+  } finally { repo.db.close(); await exif?.end(); await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }) }
 }
 main().catch(e => { console.error(e); process.exitCode = 1 })
