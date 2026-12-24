@@ -6,4 +6,4 @@ function run(exe, args, env = process.env) {
 }
 run(electron, ["dist/tests.cjs"], { ...process.env, ELECTRON_RUN_AS_NODE: "1" })
 if (process.argv.includes("--offline")) run(process.execPath, ["tests/dom.mjs"])
-else run(electron, ["dist/e2e.cjs"])
+else run(electron, [...(process.env.CI && process.platform === "linux" ? ["--no-sandbox"] : []), "dist/e2e.cjs"])

@@ -28,7 +28,8 @@ function Protect-Library([string]$path) {
     $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
       $identity, 'FullControl', $inherit, 'None', 'Allow'))
   }
-  Set-Acl -LiteralPath $path -AclObject $acl
+  if ($directory) { [System.IO.Directory]::SetAccessControl($path, $acl) }
+  else { [System.IO.File]::SetAccessControl($path, $acl) }
   if ($directory) {
     foreach ($child in Get-ChildItem -LiteralPath $path -Force) { Protect-Library $child.FullName }
   }
