@@ -14,36 +14,19 @@ Optional features have different requirements: source builds download missing re
 - [Updates](#updates)
 - [First use](#first-use)
 - [Library and privacy](#library-and-privacy)
-- [Development and packaging](#development-and-packaging)
-- [Contributing and support](#contributing-and-support)
+- [Development and contributing](#development-and-contributing)
 - [Security](#security)
 - [License](#license)
 
 ## Install and run
 
-The [Releases page](https://github.com/edwardmfho/ShutterFox/releases) has signed Linux AppImage, DEB and RPM packages when available. Check the signing-key fingerprint below before trusting a download. macOS and Windows installers are not available yet; do not distribute the explicitly unsigned test installers. To run from source on macOS, Windows or Linux, install Node.js **24.15.0 or later** and npm. You need an internet connection for the first dependency install and for missing models in source builds. From the project directory, run:
+**Yes—on supported Linux systems, you can download and install ShutterFox directly without Node.js, npm or a source build.** Check the [Releases page](https://github.com/edwardmfho/ShutterFox/releases) and its release notes for currently available installers and supported systems. The published v0.1.0 release has x86-64 Linux AppImage, DEB and RPM packages. Download the package for your system: install the DEB or RPM with your distribution's package manager, or make the AppImage executable and run it. macOS and Windows installers are not currently published; availability can change.
 
-```sh
-npm ci --onnxruntime-node-install=skip
-npm start
-```
+For Linux releases with detached `.asc` signatures, verify the downloaded package with `gpg --verify <package>.asc <package>` and compare the signing key's full fingerprint against a source you trust independently of the download. The key published for the first Linux release is **`3DE8 EE56 F196 804A E356 8FEF 870C 15FE 4315 AF11`**; check the release notes for any later key changes. A public key downloaded alongside an installer is not independent proof of identity. Do not distribute unsigned test installers.
 
-The [ONNX installation option](https://www.npmjs.com/package/onnxruntime-node) skips optional CUDA downloads. Inference uses the CPU. The postinstall step targets Electron's native ABI. If npm cannot obtain a prebuilt SQLite addon for your platform, a source build may need native build tools on the build machine. End users install the resulting desktop package. On Unix-like systems the [vendored ExifTool distribution](https://photostructure.github.io/exiftool-vendored.js/) needs Perl on PATH. Windows uses its vendored executable.
+To run from source instead, see [Development and contributing](DEVELOPMENT.md#run-from-source). On Unix-like systems the [vendored ExifTool distribution](https://photostructure.github.io/exiftool-vendored.js/) needs Perl on PATH. Windows uses its vendored executable.
 
 For video import and metadata-stripped video exports, install FFmpeg and FFprobe on the PATH available to ShutterFox, then relaunch the app. For codecs that Electron cannot play directly, ShutterFox uses FFmpeg with the libvpx and libopus encoders and caches a compatible WebM in the local library. Photos and GIFs work without FFmpeg.
-
-### SQLite startup and repair
-
-The lockfile pins better-sqlite3 12.11.1 and Electron 45.4.1. This Electron release uses native module ABI 150. Its V8 headers expose `GetPrototype` and `Holder`. The driver expects the older V2 aliases. The postinstall step applies [a version-specific compatibility patch](scripts/sqlite-compat.mjs) for source builds, runs electron-builder's native rebuild, then checks an in-memory SQLite database and FTS5 search under Electron. The lockfile uses node-gyp 13 with tar 8 so native rebuilds work on fresh CI machines without a vulnerable tar 7 override. Before `npm start`, the same check automatically rebuilds the addon for Electron if another install or rebuild replaced it with a Node-targeted binary.
-
-If a previous install failed or you see a missing SQLite binding, close ShutterFox and run the following in the project directory. This preserves the library and originals.
-
-```sh
-npm run rebuild:sqlite
-npm start
-```
-
-A plain Node rebuild can target a different ABI. Run `npm start` to repair the Electron binding automatically, or `npm run rebuild:sqlite` to repair it manually. The addon is built for Electron, not for direct use with the host `node` executable; a direct `node -e "require('better-sqlite3')(':memory:')"` can therefore report a Node version mismatch even when ShutterFox is working. Reassess the compatibility patch before upgrading either dependency.
 
 ## Updates
 
@@ -138,32 +121,9 @@ Open **Review pet photos** to check each suggested group. You can confirm, move,
 
 Open **Cloud destinations → Configure in Settings → How to set up Google Drive** for the guided setup and links. Google currently requires you to create your own Desktop app OAuth client; ShutterFox lets you select the downloaded JSON directly instead of moving it into the library. Keep the JSON private. After connecting, select photos and choose **Export → Google Drive**. Only files you choose are uploaded. Disconnect removes the locally encrypted credentials; revoke access separately in your Google account if desired.
 
-## Development and packaging
+## Development and contributing
 
-| Command | Purpose |
-| --- | --- |
-| `npm run build` | Strict type check, esbuild main/preload/worker bundles and Vite renderer |
-| `npm run lint` | ESLint checks for the TypeScript application and tests |
-| `npm test` | Full build, native integration suite using Electron's Node ABI and Electron end-to-end test with temporary data and native picker responses supplied by the test |
-| `npm run test:offline` | Reduced development checks when core build packages and jsdom are installed. Skips ExifTool and ONNX and isolates the reduced catalogue in `reduced-library` |
-| `npm run package` | Full rebuild, verified model downloads, and signed host installers in `release/signed/` (requires signing credentials) |
-| `npm run package:unsigned` | Explicitly unsigned local test installers in `release/unsigned/`; do not distribute |
-
-For new renderer controls, prefer [Base UI](https://base-ui.com/react/) primitives over hand-built interactive widgets. Use the shared `SelectField` and `CheckboxField` components for consistent behavior and styling; dialogs and gallery actions use Base UI directly. Keep native text inputs and ordinary action buttons where no richer primitive is needed.
-
-To package this machine, run `npm ci --onnxruntime-node-install=skip` and then `npm run package` with an internet connection for the bundled models. Signed output is in `release/signed/`, named `ShutterFox-0.1.0-<os>-<arch>.<ext>`. On macOS, set `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (path to your private App Store Connect `.p8` key), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`; signing and notarization must both succeed. On Windows, set `CSC_LINK` and `CSC_KEY_PASSWORD` for a trusted code-signing certificate. On Linux, import a release GPG key and set `SHUTTERFOX_GPG_FINGERPRINT` (full fingerprint) and `SHUTTERFOX_GPG_PASSPHRASE`; detached `.asc` signatures and `shutterfox-release-key.asc` are generated alongside packages. Publish the trusted release public-key fingerprint through an independent channel and verify packages with `gpg --verify <package>.asc <package>`. Linux package-manager trust is separate from detached signatures. The first Linux release uses GPG fingerprint **`3DE8 EE56 F196 804A E356 8FEF 870C 15FE 4315 AF11`**. Compare it against a source you trust independently of the release download; the key is included in each release for verification, but a key downloaded alongside a package is not independent proof of identity. The `Signed Linux release` workflow runs for `v*` tags, requires an approved `release` environment and `SHUTTERFOX_GPG_PRIVATE_KEY`, `SHUTTERFOX_GPG_FINGERPRINT`, `SHUTTERFOX_GPG_PASSPHRASE` secrets, and publishes signed Linux packages only after tests and signing succeed. Mac and Windows require separate signing and notarization before public distribution. Do not commit signing material or distribute artifacts from `release/unsigned/`.
-
-On Linux, `npm run package` builds AppImage and DEB; install `rpmbuild` (usually provided by the `rpm` package) to build the RPM too. The DEB build may need `fakeroot`. Install the DEB with `sudo apt install ./release/signed/ShutterFox-*.deb`, the RPM with your distribution's package manager, or make the AppImage executable and run it. FFmpeg/FFprobe and, on Unix, Perl remain optional system requirements as described above. Existing `Pixtray-*` files in `release/` are older builds and will not change when source files change; build and install a new `ShutterFox-*` package, then remove the old `pixtray` installation and unpin its old dock launcher. When running from source on Linux instead, run `npm run install:launcher` once to register the ShutterFox desktop entry and hicolor icons, then quit the running Electron process and open ShutterFox from the application launcher after `npm run build`. Re-pin that launcher if the dock still shows the old generic initial; on desktops that cache application icons until login, log out and back in.
-
-The [CI matrix](.github/workflows/desktop.yml) tests macOS, Windows and Linux, and stores unsigned packages as CI artifacts for testing only. Linux builds use rpm and fakeroot with Xvfb for window testing. Set `SHUTTERFOX_HOMEPAGE` to your project URL when packaging outside a repository. Mac and Windows packages still need code signing and Apple notarisation before public distribution.
-
-The [plan](PLAN.md) describes the boundaries. Main owns native dialogs, guarded IPC, credentials and cloud requests. Preload exposes validated actions and native drop handling. The worker owns SQLite WAL migrations, search, media processing, face scans and copy preparation. React and Zustand render small keyset pages of 96 items through TanStack Virtual. The renderer has no Node integration and uses a restricted protocol for cached images and playback of indexed media. The tests use small ONNX graphs with predictable outputs. Testing recognition accuracy requires the YuNet and SFace models and an authorised set of photos.
-
-## Contributing and support
-
-Questions, bugs, feature requests and documentation fixes are welcome as [GitHub issues](../../issues). The project is maintained by [@edwardmfho](https://github.com/edwardmfho). Before opening an issue, check for an existing report. For a bug, include your operating system, ShutterFox and Node versions (if running from source), steps to reproduce, expected and actual results, and relevant error output. **Remove photos, file paths, GPS coordinates, API keys and other personal information** from logs or screenshots before posting. For a feature request, describe the use case and desired behavior.
-
-If you want to propose a change, open an issue first for larger work, then submit a pull request with a focused description and any relevant tests. Run `npm run lint` and `npm test` before submitting when your environment supports the native dependencies; explain any checks you could not run. Contributions are subject to the repository's licensing status described below—please raise licensing questions before submitting code.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for source setup, SQLite repair, testing, packaging, signing and contribution guidelines. Questions, bugs and feature requests are welcome as [GitHub issues](../../issues). Remove personal information from logs and screenshots before posting.
 
 ## Security
 
