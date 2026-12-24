@@ -32,7 +32,7 @@ For video import and metadata-stripped video exports, install FFmpeg and FFprobe
 
 ### SQLite startup and repair
 
-The lockfile pins better-sqlite3 12.11.1 and Electron 45.4.1. This Electron release uses native module ABI 150. Its V8 headers expose `GetPrototype` and `Holder`. The driver expects the older V2 aliases. The postinstall step applies [a version-specific compatibility patch](scripts/sqlite-compat.mjs) for source builds, runs electron-builder's native rebuild, then checks an in-memory SQLite database and FTS5 search under Electron. Before `npm start`, the same check automatically rebuilds the addon for Electron if another install or rebuild replaced it with a Node-targeted binary.
+The lockfile pins better-sqlite3 12.11.1 and Electron 45.4.1. This Electron release uses native module ABI 150. Its V8 headers expose `GetPrototype` and `Holder`. The driver expects the older V2 aliases. The postinstall step applies [a version-specific compatibility patch](scripts/sqlite-compat.mjs) for source builds, runs electron-builder's native rebuild, then checks an in-memory SQLite database and FTS5 search under Electron. The lockfile uses node-gyp 13 with tar 8 so native rebuilds work on fresh CI machines without a vulnerable tar 7 override. Before `npm start`, the same check automatically rebuilds the addon for Electron if another install or rebuild replaced it with a Node-targeted binary.
 
 If a previous install failed or you see a missing SQLite binding, close ShutterFox and run the following in the project directory. This preserves the library and originals.
 
