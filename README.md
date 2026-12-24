@@ -1,5 +1,7 @@
 # ShutterFox
 
+![ShutterFox full logo](build/shutterfox-wordmark.png)
+
 ShutterFox is a local-first desktop catalogue for JPEG, PNG, and WebP photos, animated GIFs, and MP4, MOV, M4V, and WebM videos. Organise albums, search metadata and captions, recognise people and pets, and export selected media. Your catalogue lives on your device, and originals stay where you imported them from. The first launch opens an empty library; no account, external database, Python runtime or Docker is required to manage media.
 
 Optional features have different requirements: source builds download missing recognition and search models; online GIF search contacts Wikimedia Commons; managed captions send previews and metadata to the selected provider; and Google Drive exports upload only files you select. See [Library and privacy](#library-and-privacy) before enabling them.
