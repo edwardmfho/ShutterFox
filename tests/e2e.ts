@@ -42,7 +42,7 @@ async function run() {
     return true
   }
   const win = await start().finally(() => { globalShortcut.register = registerShortcut })
-  assert(win.isMaximized(), "The library window should open maximized")
+  if (!process.env.CI || process.platform !== "linux") assert(win.isMaximized(), "The library window should open maximized") // Xvfb has no window manager.
   assert(openPickerFromShortcut, "GIF picker shortcut was not registered")
   await win.webContents.executeJavaScript(`(async()=>{
   const wait=async f=>{for(let i=0;i<400;i++){if(f())return;await new Promise(r=>setTimeout(r,50))}throw Error(f.toString()+"\\n"+document.body.innerText)}

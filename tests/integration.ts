@@ -565,7 +565,8 @@ async function checkPrivateLibrary() {
       const script = `
 $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 foreach ($path in @($env:SHUTTERFOX_TEST_LIBRARY, (Join-Path $env:SHUTTERFOX_TEST_LIBRARY 'thumbs\\photo.jpg'))) {
-  $acl = Get-Acl -LiteralPath $path
+  $acl = if ([System.IO.Directory]::Exists($path)) { [System.IO.Directory]::GetAccessControl($path) }
+    else { [System.IO.File]::GetAccessControl($path) }
   if (!$acl.AreAccessRulesProtected) { throw 'ACL is not protected' }
   foreach ($rule in $acl.Access) {
     $sid = $rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value
