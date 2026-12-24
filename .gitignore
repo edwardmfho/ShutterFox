@@ -1,0 +1,10 @@
+node_modules/
+.pydantic-ai-harness/
+dist/
+release/
+*.log
+*.onnx
+.env*
+google-client.json
+*.sqlite*
+core

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@tanstack/react-virtual": [
+        "./src/renderer/offlineVirtual.ts"
+      ]
+    }
+  }
+}

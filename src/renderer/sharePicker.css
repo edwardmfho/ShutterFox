@@ -1,0 +1,43 @@
+:root:has(.share-picker) {overflow-y:auto;scrollbar-width:none}
+.share-search {display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 12px;-webkit-app-region:drag}
+.share-search-icon {color:var(--green)}
+.share-search input,.share-search button,.share-source {-webkit-app-region:no-drag}
+.share-search input {flex:1;min-width:0;height:36px;padding:0 2px;border:0;border-radius:0;background:none;font-size:16px;letter-spacing:-.2px}
+.share-search input::placeholder {color:var(--muted)}
+.share-search input:focus-visible {outline:0;box-shadow:0 1px var(--accent)}
+.share-icon-button {display:grid;place-items:center;flex:none;width:28px;height:32px;border-radius:7px;color:var(--ink)}
+.share-icon-button:hover:not(:disabled) {background:var(--sidebar)}
+.share-source {display:grid;align-items:center;flex:none;color:var(--accent-ink)}
+.share-source .base-select {height:30px;min-height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;background:var(--paper);font-size:11px;font-weight:650}
+/* The picker starts at one row high; a portalled menu needs room inside its native window. */
+.share-source-space {height:136px}
+.share-permission {display:flex;gap:7px;align-items:center;padding:0 12px 8px;font-size:12px}
+.share-permission .base-checkbox {margin:0}
+.share-results {max-height:182px;overflow:auto;padding:9px 12px;border-top:1px solid var(--line);scrollbar-width:thin;scrollbar-gutter:stable}
+.share-picker:has(.share-footer) .share-results {max-height:148px}
+.share-results p {margin:2px 0;color:var(--ink);line-height:1.5}
+.share-results [role="alert"] {color:#943D31}
+.share-opt-in p {margin-bottom:8px}
+.share-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(83px,1fr));gap:7px}
+.share-result {min-width:0;display:grid;align-content:start;gap:3px;text-align:left;background:var(--surface);padding:3px;border-radius:7px;border:1px solid var(--line)}
+.share-result:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.share-result[aria-pressed="true"] {outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.share-result img {width:100%;aspect-ratio:16/10;object-fit:contain;border-radius:4px;background:var(--paper)}
+.share-result span {font-size:11px;padding:1px 2px}
+.share-results > .btn {margin-top:8px}
+.share-footer {display:grid;gap:6px;padding:8px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.share-selection {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}
+.share-selection .textbtn {flex:none;padding:2px}
+.share-actions {display:flex;flex-wrap:wrap;gap:6px}
+.share-drag {cursor:grab;user-select:none;background:var(--paper)}
+.share-drag.primary {order:-1}
+.share-footer small {color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.share-footer small:empty {position:absolute}
+.share-search-icon {width:26px;height:26px;flex:none}
+.share-source {color:var(--accent-ink)}
+.share-search input::placeholder,.share-results p,.share-footer small {color:var(--muted)}
+.share-icon-button {color:var(--ink)}
+.share-icon-button:hover:not(:disabled) {background:var(--accent-soft)}
+.share-source .base-select {background:var(--paper);border-color:var(--line);color:var(--ink)}
+.share-result[aria-pressed="true"] {outline-color:var(--accent);background:var(--accent-soft)}
+.share-result img,.share-drag {background:var(--paper)}

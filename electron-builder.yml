@@ -1,0 +1,38 @@
+appId: app.shutterfox
+productName: ShutterFox
+directories:
+  output: release
+files:
+  - dist/main.cjs
+  - dist/preload.cjs
+  - dist/worker.cjs
+  - dist/ui/**/*
+  - package.json
+  - README.md
+asar: true
+asarUnpack:
+  - node_modules/better-sqlite3/**/*
+  - node_modules/@img/**/*
+  - node_modules/sharp/**/*
+  - node_modules/onnxruntime-node/**/*
+  - node_modules/exiftool-vendored*/**/*
+npmRebuild: true
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+mac:
+  icon: build/shutterfox-512.png
+  category: public.app-category.photography
+  target: dmg
+win:
+  icon: build/shutterfox.ico
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  icon: build/shutterfox-512.png
+  category: Photography
+  syncDesktopName: true
+  target:
+    - AppImage
+    - deb
+    - rpm

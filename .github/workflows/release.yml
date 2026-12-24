@@ -1,0 +1,81 @@
+name: Signed Linux release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y xvfb rpm fakeroot gnupg libgtk-3-0t64 libnss3 libasound2t64
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: xvfb-run -a npm test
+      - name: Import signing key
+        shell: bash
+        env:
+          SHUTTERFOX_GPG_PRIVATE_KEY: ${{ secrets.SHUTTERFOX_GPG_PRIVATE_KEY }}
+        run: |
+          test -n "$SHUTTERFOX_GPG_PRIVATE_KEY"
+          export GNUPGHOME="$RUNNER_TEMP/shutterfox-gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$SHUTTERFOX_GPG_PRIVATE_KEY" | gpg --batch --import
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+      - name: Build and sign Linux packages
+        shell: bash
+        env:
+          SHUTTERFOX_GPG_FINGERPRINT: ${{ secrets.SHUTTERFOX_GPG_FINGERPRINT }}
+          SHUTTERFOX_GPG_PASSPHRASE: ${{ secrets.SHUTTERFOX_GPG_PASSPHRASE }}
+        run: |
+          test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./package.json").version')"
+          SHUTTERFOX_HOMEPAGE="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" node scripts/package.mjs
+          cd release/signed
+          sha256sum ShutterFox-*.AppImage ShutterFox-*.deb ShutterFox-*.rpm > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shutterfox-linux-signed
+          if-no-files-found: error
+          path: |
+            release/signed/*.AppImage
+            release/signed/*.deb
+            release/signed/*.rpm
+            release/signed/*.asc
+            release/signed/SHA256SUMS
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/shutterfox-gnupg" ]; then
+            GNUPGHOME="$RUNNER_TEMP/shutterfox-gnupg" gpgconf --kill all || true
+            rm -rf "$RUNNER_TEMP/shutterfox-gnupg"
+          fi
+  publish:
+    needs: linux
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shutterfox-linux-signed
+          path: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" --title "ShutterFox $GITHUB_REF_NAME" \
+            --notes "First ShutterFox release. Linux AppImage, DEB and RPM packages are signed with the included GPG key. Verify the key fingerprint independently before trusting it. macOS and Windows builds are not available yet."

@@ -1,0 +1,45 @@
+name: Desktop builds
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb rpm fakeroot libgtk-3-0t64 libnss3 libasound2t64
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm test
+      - if: runner.os != 'Linux'
+        run: npm test
+      - name: Build unsigned installers
+        shell: bash
+        run: |
+          SHUTTERFOX_HOMEPAGE="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" npm run package:unsigned
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shutterfox-unsigned-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            release/unsigned/*.dmg
+            release/unsigned/*.exe
+            release/unsigned/*.deb
+            release/unsigned/*.AppImage
+            release/unsigned/*.rpm
