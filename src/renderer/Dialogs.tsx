@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { SelectField } from "./SelectField"
 import { CheckboxField } from "./CheckboxField"
@@ -8,7 +8,7 @@ import { AlbumPhotoPicker } from "./AlbumPhotoPicker"
 import { GroupFaces } from "./GroupFaces"
 import { PhotoViewer } from "./PhotoViewer"
 import { PasswordProtection } from "./PasswordProtection"
-import { defaultCaptionPreferences, lockKey, type CaptionPreferences, type CaptionSource, type Input, type LockScope, type Result, type Summary } from "../shared/contracts"
+import { defaultCaptionPreferences, lockKey, type CaptionPreferences, type CaptionSource, type IPhoneStatus, type Input, type LockScope, type Result, type Summary } from "../shared/contracts"
 
 function UpdateSettings() {
   const [status, setStatus] = useState<Result["checkForUpdate"]>()
@@ -26,6 +26,37 @@ function UpdateSettings() {
     <button className="btn" disabled={checking} onClick={check}>Check again</button>{" "}
     <button className="btn" onClick={() => void api.call("openReleases", null).catch(notify)}>Open releases on GitHub</button>
     <p>ShutterFox does not download or install updates automatically. Check the release notes and signatures before installing.</p>
+  </section>
+}
+
+function IPhoneSync() {
+  const [status, change] = useState<IPhoneStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    void api.call("iphoneStatus", null).then(value => { if (mounted.current) change(value) }).catch(notify)
+    return () => { mounted.current = false; void api.call("iphoneStop", null).catch(notify) }
+  }, [])
+  async function start() {
+    setBusy(true)
+    try {
+      const value = await api.call("iphoneStart", null)
+      if (mounted.current) change(value)
+      else await api.call("iphoneStop", null)
+    }
+    catch (error) { notify(error) }
+    finally { setBusy(false) }
+  }
+  return <section>
+    <p>On your iPhone, open ShutterFox Sync, select a Photos album and tap Sync. iCloud photos are downloaded by the iPhone as needed. Only new items are added; removing an item from the iPhone album never removes it here.</p>
+    {!status ? <button className="btn primary" disabled={busy} onClick={() => void start()}>Receive from iPhone</button> : <>
+      <p>Enter one of these local IP addresses and port in the iPhone app: <strong>{status.addresses.length ? status.addresses.join(", ") : "No local network address found"}:{status.port}</strong></p>
+      <p>Pairing code (keep private): <strong className="iphone-code">{status.code}</strong></p>
+      <button className="btn" onClick={() => void api.call("iphoneStop", null).then(() => change(null)).catch(notify)}>Stop receiving</button>
+      <button className="btn" onClick={() => void refresh().then(() => search({ ...useLibrary.getState().query })).catch(notify)}>Refresh library</button>
+    </>}
+    <p className="caption-warning">Transfers use unencrypted HTTP on your local network. Only turn on receiving on a trusted private Wi-Fi network, never on public Wi-Fi. The code changes each time you start receiving. Keep the desktop open during transfer; files copied from iPhone remain in ShutterFox's private library.</p>
   </section>
 }
 
@@ -348,8 +379,10 @@ export function Dialogs({ dropMessage }: { dropMessage?: string }) {
         <p>Files stay where they are. {album ? "If a file is already in your library, ShutterFox adds it to this album." : "ShutterFox skips exact duplicates."}</p>
         <button className="option-card" disabled={!!job} onClick={() => pick("files")}><Images /><span><b>Choose photos or videos</b><small>JPEG, PNG, WebP, GIF, MP4, MOV, M4V, WebM</small></span></button>
         <button className="option-card" disabled={!!job} onClick={() => pick("folder")}><Folder /><span><b>Choose folder or mounted NAS share</b><small>Includes all subfolders; mount the share in your operating system first</small></span></button>
+        <button className="option-card" disabled={!!job} onClick={() => set({ modal: "Sync from iPhone" })}><Images /><span><b>Sync from iPhone</b><small>Choose a Photos album in the iPhone companion app</small></span></button>
         <small>Synology, QNAP, TrueNAS and other SMB shares work as folders. Keep the share mounted to view originals and export media; ShutterFox stores previews locally but does not copy originals on import.</small>
         {album && <div className="modal-actions"><button className="btn" onClick={() => set({ modal: "Add photos" })}>Back</button></div>}</>}
+      {modal === "Sync from iPhone" && <IPhoneSync />}
       {modal === "Export photos" && <ExportForm />}
       {modal === "Preview" && <PhotoViewer />}
       {modal === "Edit tags" && detail && <KeywordEditor key={detail.id} id={detail.id} keywords={detail.tags.ShutterFoxKeywords} />}

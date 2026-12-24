@@ -1,0 +1,17 @@
+name: ShutterFoxSync
+options:
+  deploymentTarget:
+    iOS: '17.0'
+targets:
+  ShutterFoxSync:
+    type: application
+    platform: iOS
+    sources: [ShutterFoxSync]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.shutterfox.sync
+        SWIFT_VERSION: '5.0'
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ShutterFoxSync/Info.plist
+        TARGETED_DEVICE_FAMILY: '1'
+        CODE_SIGN_STYLE: Automatic

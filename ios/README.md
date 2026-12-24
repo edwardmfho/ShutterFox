@@ -1,0 +1,12 @@
+# ShutterFox Sync for iPhone
+
+This is an optional, source-only iOS companion. It is not an App Store app and is not included in desktop releases. It has not been built on macOS in this repository's Linux development environment.
+
+1. On a Mac, install Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Run `cd ios && xcodegen generate` and open `ShutterFoxSync.xcodeproj` in Xcode.
+2. Select your own Apple development team and change the bundle identifier if required, then build and run on an iPhone with iOS 17 or newer. Grant **Full Photos Access** and Local Network permission when prompted. Limited Photos access cannot enumerate albums.
+3. Connect phone and desktop to the same trusted private Wi-Fi. On the desktop, open **Import photos → Sync from iPhone → Receive from iPhone**. Enter a displayed IPv4 address, the port and 32-character pairing code into the iPhone app. Select a Photos album (including smart albums) and tap **Sync now**. The desktop firewall must permit inbound connections on that port. Keep both apps open and refresh the desktop library when done.
+4. To retry failures, tap **Sync now** again. To resend previously successful files to a new or reset desktop library, choose **Resend all from this album**. SHA-256 duplicate detection in the desktop avoids adding exact duplicates. Stop receiving on the desktop when finished.
+
+Photos stored in iCloud are downloaded by iOS as needed. HEIC/HEIF are converted to JPEG; Live Photos transfer only the still image. Unsupported image/video formats report an error and can be retried after conversion. The transfer is add-only: deleting or moving an iPhone photo does not remove it from the desktop. Successful asset IDs are remembered on the phone by desktop IP and album; changing the IP or reinstalling the app may cause a full retransmission, safely deduplicated on the desktop. No iCloud credentials or Apple account are used by the desktop.
+
+**Privacy:** This proof-of-concept transport is unencrypted HTTP. The temporary 128-bit pairing code prevents casual unauthorized uploads but does **not** encrypt your photos or protect the code from someone who can observe network traffic. Do not use on public, shared or untrusted networks. The receiver binds all IPv4 interfaces while enabled; firewall access accordingly. Files transferred to the desktop are retained under its private `library/iphone/` folder; cancelling or failing an upload removes its partial file.

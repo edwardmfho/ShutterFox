@@ -13,6 +13,7 @@ Optional features have different requirements: source builds download missing re
 - [Install and run](#install-and-run)
 - [Updates](#updates)
 - [First use](#first-use)
+- [Sync from iPhone](#sync-from-iphone)
 - [Library and privacy](#library-and-privacy)
 - [Development and contributing](#development-and-contributing)
 - [Security](#security)
@@ -49,6 +50,12 @@ Mount the NAS share through your operating system first (for example, Finder **G
 - To copy selected photos to the NAS, choose **Export → Media copies · Device or mounted NAS** (or another local export format), then choose a folder on the mounted share. Exports do not replace existing files; filename collisions receive a numeric suffix. Metadata removal works the same as for other local exports.
 
 Keep the NAS mounted under the **same path** while importing, viewing original GIFs or videos, or exporting originals; cached thumbnails may remain visible when it is offline, but originals and exports require a working connection. If a transfer fails or the share disconnects, reconnect it and retry; check the destination before retrying. Do not select a local folder left behind at an unmounted mount point as an export destination. ShutterFox does not automatically detect whether a folder is backed by a NAS.
+
+## Sync from iPhone
+
+ShutterFox can import a **selected iPhone Photos album** over local Wi-Fi using the optional [iOS companion app](ios/README.md). This is an **on-demand, add-only** transfer: start **Import photos → Sync from iPhone → Receive from iPhone** on the desktop, enter its IP address, port and temporary pairing code on the iPhone, choose the source album, then tap **Sync now**. Keep both apps open. The iPhone downloads iCloud Photos originals as needed; ShutterFox does not sign in to iCloud or access iCloud directly. Refresh the desktop library after transfer. The iOS app remembers successful items per desktop IP and album; use **Resend all from this album** after resetting the desktop library. Exact duplicates are skipped. Removing a photo from the iPhone album never deletes it from ShutterFox.
+
+Transferred files are copied into the desktop's private ShutterFox library so they remain available when the phone is away. HEIC/HEIF photos are converted to JPEG on the iPhone; Live Photos transfer their still image only. Other supported files are JPEG, PNG, WebP, GIF, MP4, MOV, M4V and WebM; videos require FFmpeg/FFprobe on the desktop. Transfers are **unencrypted HTTP** and the receiver listens on all desktop IPv4 interfaces while enabled. Use only a trusted private network, keep the pairing code private, and stop receiving when finished. The desktop firewall must allow the displayed port. No automatic background sync or iCloud account access is provided. The iOS project currently requires a Mac with Xcode to build; no iPhone installer is distributed.
 
 ## Share GIFs and photos in other apps
 

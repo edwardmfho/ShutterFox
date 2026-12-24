@@ -93,7 +93,7 @@ async function run() {
   btn("Choose export folder").click()
   await wait(()=>document.body.innerText.includes("Exported 1"))
   btn("Import photos").click()
-  await wait(()=>document.querySelectorAll(".modal .option-card").length === 2)
+  await wait(()=>document.querySelectorAll(".modal .option-card").length === 3)
   document.querySelectorAll(".modal .option-card")[1].click()
   await wait(()=>document.body.innerText.includes("2 faces found"))
   btn("People").click()

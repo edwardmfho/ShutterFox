@@ -40,6 +40,7 @@ export const requests = {
   lock: lockScope,
   page: query, details: id, summary: z.null(), folders: z.null(), history: z.null(),
   shortcutHelp: z.null(), checkForUpdate: z.null(), openReleases: z.null(),
+  iphoneStart: z.null(), iphoneStop: z.null(), iphoneStatus: z.null(),
   videoPreview: id,
   pick: z.object({ source: z.enum(["files", "folder"]), album: id.optional() }).strict(),
   drop: z.object({ paths: z.array(z.string().max(32768)).min(1).max(10000), album: id.optional() }).strict(),
@@ -85,6 +86,7 @@ export type Details = Photo & { path: string, width: number, height: number, tag
 export type Summary = { total: number, fav: number, empty: number, albums: { id: number, name: string, count: number, hash: string | null }[], people: Person[], pending: number, hidden: number,
   pets: Person[], pendingPets: number, hiddenPets: number }
 export type Change = { added: number, duplicates: number, errors: number, issue: string, facesFound?: number, petsFound?: number, petScanIssue?: string, addedToAlbum?: number, captions?: CaptionResult }
+export type IPhoneStatus = { addresses: string[], port: number, code: string }
 type JobProgress = { message: string, done: number, total?: number }
 export type CaptionJob = JobProgress & { kind: "caption", state: "running" | "pausing" | "paused" }
 export type Job = CaptionJob | (JobProgress & { kind: "import" | "scan" | "export" | "model" | "preview" })
@@ -97,6 +99,7 @@ export type Result = {
   page: { rows: Photo[], next?: Query["after"] }, details: Details, summary: Summary,
   shortcutHelp: { gifPickerAvailable: boolean, menus: { label: string, shortcuts: MenuShortcut[] }[] },
   checkForUpdate: { current: string, latest: string, available: boolean },
+  iphoneStart: IPhoneStatus | null, iphoneStatus: IPhoneStatus | null,
   folders: { folder: string, count: number }[], history: { id: number, created: number, format: string, name: string, status: string, destination: string, photo: number, strip: number }[],
   groupFaces: { faces: GroupFace[], next?: z.infer<typeof faceCursor> },
   hiddenFaces: { faces: FacePreview[], next?: number },

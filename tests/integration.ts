@@ -22,6 +22,7 @@ import { serveMedia } from "../src/main/media"
 import { convertVideo, videoInfo } from "../src/workers/video"
 import { privateLibrary } from "../src/main/privateLibrary"
 import { checkForUpdate, releasePage } from "../src/main/updates"
+import { IPhoneReceiver } from "../src/main/iphone"
 
 const vision = ["vision", "completion"]
 const chosenModel = "local/captioner:custom"
@@ -585,7 +586,40 @@ foreach ($path in @($env:SHUTTERFOX_TEST_LIBRARY, (Join-Path $env:SHUTTERFOX_TES
   } finally { await rm(base, { recursive: true, force: true }) }
 }
 
+async function checkIPhoneReceiver() {
+  const root = await mkdtemp(join(tmpdir(), "shutterfox-iphone-"))
+  let ready = true
+  const files: string[] = []
+  const receiver = new IPhoneReceiver(root, async path => {
+    files.push(path)
+    assert.equal((await readFile(path, "utf8")), "sample photo")
+    return { added: files.length === 1 ? 1 : 0, duplicates: files.length === 1 ? 0 : 1, errors: 0, issue: "" }
+  }, () => ready)
+  try {
+    const status = await receiver.start()
+    assert(status)
+    assert.equal(status.code.length, 32)
+    assert.deepEqual(await receiver.start(), status)
+    const url = `http://127.0.0.1:${status.port}/upload`
+    const send = (code: string, name: string, body = "sample photo") => fetch(url, {
+      method: "POST", headers: { "X-ShutterFox-Code": code, "X-ShutterFox-Name": Buffer.from(name).toString("base64") }, body
+    })
+    assert.equal((await send("0".repeat(32), "photo.jpg")).status, 403)
+    assert.equal((await send(status.code, "../photo.jpg")).status, 400)
+    ready = false
+    assert.equal((await send(status.code, "photo.jpg")).status, 409)
+    ready = true
+    assert.equal((await send(status.code, "photo.jpg")).status, 200)
+    assert.equal((await send(status.code, "été.jpg")).status, 200)
+    assert.equal(files.length, 2)
+    assert.equal((await readdir(join(root, "iphone"))).length, 1)
+    await receiver.stop()
+    assert.equal(receiver.status(), null)
+  } finally { await receiver.stop(); await rm(root, { recursive: true, force: true }) }
+}
+
 async function main() {
+  await checkIPhoneReceiver()
   sharp.cache(false) // Release image file handles before Windows removes the temporary library.
   const latest = (tag: string) => async (url: string, options?: RequestInit) => {
     assert.equal(url, "https://api.github.com/repos/edwardmfho/ShutterFox/releases/latest")

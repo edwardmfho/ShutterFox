@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { lockKey, type LockScope, type LockStatus, type Query, type Photo, type Details, type Summary, type Job, type Change, type Input } from "../shared/contracts"
 
-export type Modal = "Import photos" | "Export photos" | "Add to album" | "Move to album" | "Add photos" | "Choose from All photos" | "New album" | "Add person" | "Photo metadata" | "Settings" | "Cloud settings" | "Review faces" | "Review pets" | "Preview" | "Edit tags" | "Delete photos" | "Clear people" | "Clear pets" | "Delete album" | "Password protection"
+export type Modal = "Import photos" | "Sync from iPhone" | "Export photos" | "Add to album" | "Move to album" | "Add photos" | "Choose from All photos" | "New album" | "Add person" | "Photo metadata" | "Settings" | "Cloud settings" | "Review faces" | "Review pets" | "Preview" | "Edit tags" | "Delete photos" | "Clear people" | "Clear pets" | "Delete album" | "Password protection"
 export const initial: Query = { sort: "new", filter: "all", search: "" }
 export type View = "All photos" | "Recently imported" | "Favourites" | "Needs captions" | "Folders" | "People" | "Pets" | "Albums" | "Cloud destinations" | "Export history" | "Help"
 type State = {

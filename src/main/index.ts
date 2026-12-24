@@ -16,6 +16,7 @@ import { privateLibrary } from "./privateLibrary"
 import { Locks } from "./locks"
 import { CaptionKeys } from "./captionKeys"
 import { checkForUpdate, releasePage } from "./updates"
+import { IPhoneReceiver } from "./iphone"
 import { lockKey, type LockScope } from "../shared/contracts"
 
 protocol.registerSchemesAsPrivileged([{ scheme: "still", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
@@ -134,6 +135,32 @@ export async function start() {
   const fail = (e: Error) => { failure = e; for (const p of pending.values()) p.reject(e); pending.clear() }
   worker.on("error", fail)
   worker.on("exit", () => fail(failure ?? Error("Library worker stopped. Restart ShutterFox.")))
+  async function importPaths(paths: string[], album: number | undefined, signal: AbortSignal) {
+    if (!paths.every(isAbsolute)) throw Error("Import files from your device")
+    importingAlbum = album
+    progress({ kind: "import", done: 0, message: "Preparing recognition" })
+    let petScanIssue: string | undefined
+    if (await prepareModels("faces", signal)) {
+      try { await prepareModels("pets", signal) }
+      catch (error) { petScanIssue = (error as Error).message }
+    }
+    if (signal.aborted) return { added: 0, duplicates: 0, errors: 0, issue: "Import cancelled" }
+    progress({ kind: "import", done: 0, message: "Finding photos and videos" })
+    let apiKey: string | undefined
+    let captionKeyIssue: string | undefined
+    if ((await rpc("captionPreferences")).timing === "afterImport") {
+      try { apiKey = await captionApiKey() }
+      catch (error) { captionKeyIssue = (error as Error).message }
+    }
+    const result = await rpc("drop", { paths, album, apiKey, captionKeyIssue })
+    return petScanIssue ? { ...result, petScanIssue } : result
+  }
+  const iphone = new IPhoneReceiver(root, async path => {
+    if (active) throw Error("A task is already running")
+    active = new AbortController()
+    try { return await importPaths([path], undefined, active.signal) }
+    finally { importingAlbum = undefined; active = undefined; progress(null) }
+  }, () => !active && !locks.locked({ kind: "app" }) && !!win && !win.isDestroyed())
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, respond) => respond(false))
   protocol.handle("still", async request => {
     const url = new URL(request.url)
@@ -165,7 +192,10 @@ export async function start() {
           scope.kind === "person" && !summary.people.some((p: { id: number }) => p.id === scope.id)) throw Error("This item no longer exists")
       await locks.configure(scope, password, current, hint); return
     }
-    if (key === "lock") { locks.lock(input as LockScope); return }
+    if (key === "lock") {
+      if ((input as LockScope).kind === "app") await iphone.stop()
+      locks.lock(input as LockScope); return
+    }
     if (locks.locked({ kind: "app" })) throw Error("Unlock ShutterFox first")
     const scoped = (scope: LockScope) => { if (locks.locked(scope)) throw Error("Unlock this " + scope.kind + " first") }
     if (key === "page") {
@@ -186,6 +216,12 @@ export async function start() {
     if (key === "membership" || key === "pick" || key === "drop") {
       const album = (input as { album?: number }).album
       if (album) scoped({ kind: "album", id: album })
+    }
+    if (key === "iphoneStatus") return iphone.status()
+    if (key === "iphoneStop") return iphone.stop()
+    if (key === "iphoneStart") {
+      if (active) throw Error("Finish the active task first")
+      return iphone.start()
     }
     if (key === "checkForUpdate") return checkForUpdate(app.getVersion(), (url, options) => net.fetch(url, options))
     if (key === "openReleases") return shell.openExternal(releasePage)
@@ -263,26 +299,11 @@ export async function start() {
         filters: [{ name: "Photos and videos", extensions: Object.keys(mediaTypes) }]
       })).filePaths
       if (!paths.length) return null
-      if (!paths.every(isAbsolute)) throw Error("Drop files from your device")
-      progress({ kind: "import", done: 0, message: "Preparing recognition" })
-      let petScanIssue: string | undefined
-      if (await prepareModels("faces", active.signal)) {
-        try { await prepareModels("pets", active.signal) }
-        catch (error) { petScanIssue = (error as Error).message }
-      }
-      if (active.signal.aborted) return { added: 0, duplicates: 0, errors: 0, issue: "Import cancelled" }
-      progress({ kind: "import", done: 0, message: "Finding photos and videos" })
-      let apiKey: string | undefined
-      let captionKeyIssue: string | undefined
-      if ((await rpc("captionPreferences")).timing === "afterImport") {
-        try { apiKey = await captionApiKey() }
-        catch (error) { captionKeyIssue = (error as Error).message }
-      }
-      const result = await rpc("drop", { paths, album: importingAlbum, apiKey, captionKeyIssue })
-      return petScanIssue ? { ...result, petScanIssue } : result
+      return await importPaths(paths, importInput.album, active.signal)
     } finally { importingAlbum = undefined; active = undefined; progress(null) }
   })
   const window = windowForLibrary()
+  window.once("closed", () => { void iphone.stop() })
   const gifPickerAvailable = registerSharePicker(window, ui, root, (key, input) =>
     locks.locked({ kind: "app" }) ? Promise.reject(Error("Unlock ShutterFox first")) : rpc(key, input))
   if (!__OFFLINE__) {
